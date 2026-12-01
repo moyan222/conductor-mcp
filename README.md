@@ -49,6 +49,26 @@ ConductorMCP 是一款面向 **AI 辅助渗透测试** 的 Burp Suite Profession
 
 ---
 
+## 界面预览
+
+**Mission Control · 活动流** — 代理 / 扫描 / WebSocket 事件实时滚动，支持类型过滤与关键字搜索。
+
+![活动流](docs/img/mc-01-stream.png)
+
+**发现看板** — AI 与人协作的漏洞记录：五级严重度、四种状态，证据内联展示，可编辑、改状态、导出 Markdown。
+
+![发现看板](docs/img/mc-02-findings.png)
+
+**抓包浏览** — 请求 / 响应左右双栏（可拖拽调宽），一键发送到 Repeater、直接记录为发现。
+
+![抓包浏览](docs/img/mc-03-traffic.png)
+
+**MCP 接入** — 各传输端点与客户端配置一键复制。
+
+![MCP 接入](docs/img/mc-04-connect.png)
+
+---
+
 ## 架构
 
 ```
