@@ -1,1 +1,1 @@
-rootProject.name = "burpmcp-ultra"
+rootProject.name = "ConductorMCP"
