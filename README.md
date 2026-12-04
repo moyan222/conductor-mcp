@@ -2,7 +2,7 @@
 
 > **让 AI 直接驾驶 Burp Suite 的 MCP 指挥台**
 >
-> v1.0 · 作者：[沫颜]
+> v1.0.1 · 作者：[沫颜]
 
 ConductorMCP 是一款面向 **AI 辅助渗透测试** 的 Burp Suite Professional 插件。
 它在 Burp 内部拉起一个标准 **MCP（Model Context Protocol）服务器**，把 Burp 的核心能力——代理历史、请求重放、爆破、主动扫描、带外交互、WebSocket、Cookie、范围管理、配置、分析等——封装成结构化 MCP 工具与资源，任何支持 MCP 的客户端（Claude Code、Cursor、自研 Agent 等）都能直接调用。
@@ -282,6 +282,7 @@ A：标签页控制条可修改 SSE / HTTP 端口后点击「重启」。
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.0.1 | 2026-12 | 新版 Conductor Deck 界面、小程序调试桥、看板与布局修复 |
 | v1.0 | 2026-12 | 首个版本 |
 
 **作者：沫颜**
