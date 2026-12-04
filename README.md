@@ -105,7 +105,7 @@ ConductorMCP 是一款面向 **AI 辅助渗透测试** 的 Burp Suite Profession
 1. 打开 Burp Suite → **Extensions → Installed**
 2. 点击 **Add**
 3. Extension type 选择 **Java**
-4. 选择 `ConductorMCP-1.0.jar` → **Next**
+4. 选择 `ConductorMCP-1.0.1.jar` → **Next**
 5. 顶部出现 **ConductorMCP** 标签页即安装成功
 
 ### 安装自检
@@ -291,7 +291,6 @@ A：标签页控制条可修改 SSE / HTTP 端口后点击「重启」。
 ## 下载
 
 - 最新版本：[GitHub Releases](https://github.com/moyan222/conductor-mcp/releases)
-- 当前版本：`ConductorMCP-1.0.jar`
+- 当前版本：`ConductorMCP-1.0.1.jar`
 
 安装：Burp Suite → Extensions → Add → Java → 选择该 jar。
-

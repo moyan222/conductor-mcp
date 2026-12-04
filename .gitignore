@@ -1,1 +1,26 @@
+# Build
+build/
+.gradle/
+.kotlin/
+out/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+
+# Local config
+*.local
+
+# Release jars ship via GitHub Releases; keep build-time deps
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
+!libs/burp-api-*.jar

@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConductorMCP · Mission Control</title>
+<style>
+:root{
+  --bg:#0d1117;--bg2:#161b22;--card:#1c2333;--card2:#151d2b;--hover:#222d3f;
+  --tx:#e6edf3;--tx2:#8b949e;--mut:#484f58;--bd:#30363d;--bd2:#484f58;
+  --blue:#58a6ff;--green:#3fb950;--orange:#d29922;--red:#f85149;--purple:#bc8cff;--teal:#39d2c0;--pink:#f778ba;--yellow:#e3b341;
+  --mono:'Cascadia Code','JetBrains Mono','Fira Code',Consolas,monospace;
+  --font:'Microsoft YaHei','PingFang SC','Noto Sans SC','Segoe UI',system-ui,sans-serif;
+  --r:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--tx);display:flex;flex-direction:column;overflow:hidden;font-size:13px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#2b3441;border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* header */
+.header{height:52px;flex:0 0 52px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(135deg,#0d1b2a,#1b2838 55%,#0f2027);border-bottom:1px solid var(--bd);z-index:30}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{color:var(--teal);font-size:18px}
+.brand h1{font-size:15px;font-weight:700;letter-spacing:.3px}
+.brand h1 em{font-style:normal;color:var(--blue)}
+.ver{font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(88,166,255,.14);color:var(--blue)}
+.header-right{display:flex;align-items:center;gap:12px;color:var(--tx2);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 6px var(--red)}
+.dot.on{background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.sep{width:1px;height:16px;background:var(--bd)}
+.btn{background:var(--card);border:1px solid var(--bd);color:var(--tx);padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-family:var(--font)}
+.btn:hover{border-color:var(--bd2);background:var(--hover)}
+.btn.primary{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.btn.primary:hover{background:#2b7bf3}
+.btn.danger{color:var(--red);border-color:#5b2a2a}
+.btn.ghost{background:transparent}
+
+/* layout */
+.layout{flex:1;display:flex;min-height:0}
+.nav{width:188px;flex:0 0 188px;background:var(--bg2);border-right:1px solid var(--bd);padding:12px 10px;display:flex;flex-direction:column;gap:4px}
+.nav button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border:0;border-radius:7px;background:transparent;color:var(--tx2);cursor:pointer;font-size:13px;font-family:var(--font);text-align:left}
+.nav button:hover{background:var(--card);color:var(--tx)}
+.nav button.active{background:var(--card);color:var(--tx);box-shadow:inset 2px 0 0 var(--blue)}
+.badge{font-size:10px;padding:1px 7px;border-radius:9px;background:var(--bd);color:var(--tx2);min-width:18px;text-align:center}
+.badge.accent{background:rgba(248,81,73,.18);color:var(--red)}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.stats{display:flex;gap:8px;flex-wrap:wrap;padding:9px 16px;background:var(--bg2);border-bottom:1px solid var(--bd);align-items:center}
+.pill{display:flex;align-items:center;gap:6px;padding:3px 11px;border:1px solid var(--bd);border-radius:20px;background:var(--card);font-size:11px}
+.pill b{font-family:var(--mono);font-size:12px}
+.pill.blue b{color:var(--blue)}.pill.green b{color:var(--green)}.pill.red b{color:var(--red)}
+.pill.orange b{color:var(--orange)}.pill.purple b{color:var(--purple)}.pill.teal b{color:var(--teal)}
+.stats .spacer{flex:1}
+.panel{display:none;flex:1;overflow:auto;padding:14px 16px}
+.panel.active{display:block}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.input,select.input{background:var(--card);border:1px solid var(--bd);border-radius:6px;color:var(--tx);padding:6px 10px;font-size:12px;font-family:var(--font);outline:none}
+.input:focus{border-color:var(--blue)}
+.chips{display:flex;gap:6px}
+.chip{padding:4px 11px;border:1px solid var(--bd);border-radius:15px;background:transparent;color:var(--tx2);cursor:pointer;font-size:11px;font-family:var(--font)}
+.chip.active{background:rgba(88,166,255,.16);border-color:var(--blue);color:var(--blue)}
+.hint{color:var(--mut);font-size:12px;padding:18px 4px;text-align:center}
+
+/* event stream */
+.evt{display:grid;grid-template-columns:78px 120px 1fr;gap:10px;padding:7px 10px;border-radius:6px;cursor:pointer;border:1px solid transparent;align-items:center}
+.evt:hover{background:var(--card)}
+.evt .t{color:var(--mut);font-family:var(--mono);font-size:11px}
+.evt .ty{font-size:10px;padding:2px 8px;border-radius:9px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ty.proxy{background:rgba(88,166,255,.15);color:var(--blue)}
+.ty.scanner{background:rgba(248,81,73,.15);color:var(--red)}
+.ty.ws{background:rgba(188,140,255,.15);color:var(--purple)}
+.ty.other{background:rgba(139,148,158,.15);color:var(--tx2)}
+.evt .sum{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:12px;color:var(--tx)}
+.evt .sum small{color:var(--mut)}
+
+/* findings */
+.fcard{border:1px solid var(--bd);border-left:3px solid var(--mut);border-radius:8px;background:var(--card);margin-bottom:10px;padding:12px 14px}
+.fcard.sev-critical{border-left-color:#f85149}
+.fcard.sev-high{border-left-color:#ff7b54}
+.fcard.sev-medium{border-left-color:var(--orange)}
+.fcard.sev-low{border-left-color:var(--blue)}
+.fcard.sev-info{border-left-color:var(--tx2)}
+.fhead{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.sev{font-size:10px;font-weight:700;padding:2px 8px;border-radius:9px;letter-spacing:.5px}
+.sev.critical{background:rgba(248,81,73,.2);color:#ff6b63}
+.sev.high{background:rgba(255,123,84,.2);color:#ff9873}
+.sev.medium{background:rgba(210,153,34,.2);color:var(--yellow)}
+.sev.low{background:rgba(88,166,255,.18);color:var(--blue)}
+.sev.info{background:rgba(139,148,158,.18);color:var(--tx2)}
+.fhead b{font-size:13px}
+.fid{color:var(--mut);font-family:var(--mono);font-size:11px}
+.fmeta{color:var(--tx2);font-size:11.5px;margin-top:6px;font-family:var(--mono);word-break:break-all}
+.fmeta span{margin-right:10px}
+.fev{margin-top:8px;background:var(--card2);border:1px solid var(--bd);border-radius:6px;padding:9px 11px;font-family:var(--mono);font-size:11.5px;color:#c9d1d9;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto}
+.fhead .grow{flex:1}
+select.st{background:var(--card2);border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:3px 7px;font-size:11px;font-family:var(--font)}
+.iconbtn{background:transparent;border:0;color:var(--mut);cursor:pointer;font-size:12px;padding:2px 6px;border-radius:4px}
+.iconbtn:hover{background:var(--hover);color:var(--red)}
+
+/* traffic */
+table.traffic{width:100%;border-collapse:collapse;font-size:12px}
+.traffic thead th{position:sticky;top:0;background:var(--bg2);color:var(--tx2);text-align:left;font-weight:600;padding:7px 9px;border-bottom:1px solid var(--bd);z-index:2;font-size:11px}
+.traffic tbody tr{cursor:pointer;border-bottom:1px solid #21262d}
+.traffic tbody tr:hover{background:var(--card)}
+.traffic td{padding:6px 9px;font-family:var(--mono);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+.traffic td.m{color:var(--blue);font-weight:600}
+.traffic td.st2{font-weight:700}
+.st2.s2xx{color:var(--green)}.st2.s3xx{color:var(--teal)}.st2.s4xx{color:var(--orange)}.st2.s5xx{color:var(--red)}
+
+/* rules */
+.rcard{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.rcard h3{font-size:12px;color:var(--tx2);font-weight:600;margin-bottom:8px}
+.rrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #21262d;font-family:var(--mono);font-size:11.5px}
+.rrow:first-of-type{border-top:0}
+.rrow .on{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.rrow .off{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+
+/* connect */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ccard{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px}
+.ccard h3{font-size:12px;color:var(--tx2);margin-bottom:8px}
+.ccard .val{font-family:var(--mono);font-size:12px;word-break:break-all;color:var(--teal)}
+.ccard .desc{color:var(--mut);font-size:11px;margin-top:6px}
+.codebox{background:#0b0f14;border:1px solid var(--bd);border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:11.5px;color:#c9d1d9;white-space:pre;overflow:auto;margin-top:8px}
+.tiplist{margin:8px 0 0 16px;color:var(--tx2);font-size:12px;line-height:1.9}
+.tiplist code{font-family:var(--mono);color:var(--teal);background:rgba(57,210,192,.08);padding:1px 5px;border-radius:4px}
+
+/* drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:64%;min-width:560px;background:var(--bg2);border-left:1px solid var(--bd2);
+  transform:translateX(105%);transition:transform .22s ease;z-index:50;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(0,0,0,.45)}
+.drawer.open{transform:translateX(0)}
+.drawer .resizer{position:absolute;left:-4px;top:0;bottom:0;width:9px;cursor:ew-resize;z-index:60}
+.drawer .resizer::after{content:"";position:absolute;left:4px;top:50%;transform:translateY(-50%);width:2px;height:64px;border-radius:1px;background:var(--bd2);transition:background .15s}
+.drawer .resizer:hover::after,.drawer.resizing .resizer::after{background:var(--blue)}
+.drawer .dhead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--bd)}
+.drawer .dhead b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.dtabs{display:flex;gap:4px;padding:8px 16px 0}
+.dtab{padding:5px 12px;border-radius:6px 6px 0 0;border:1px solid transparent;background:transparent;color:var(--tx2);cursor:pointer;font-size:12px;font-family:var(--font)}
+.dtab.active{background:var(--card);border-color:var(--bd);border-bottom-color:var(--card);color:var(--tx)}
+.dbody{flex:1;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;min-height:0}
+.dbody pre{background:#0b0f14;border:1px solid var(--bd);border-radius:7px;padding:11px 13px;font-family:var(--mono);font-size:11.5px;color:#c9d1d9;white-space:pre-wrap;word-break:break-all}
+.dsplit{display:flex;gap:10px;flex:1;min-height:0}
+.dsplit .pane{flex:1;min-width:0;display:flex;flex-direction:column;background:#0b0f14;border:1px solid var(--bd);border-radius:7px;overflow:hidden}
+.dsplit .pane h4{font-size:11px;color:var(--tx2);padding:7px 11px;background:var(--card);border-bottom:1px solid var(--bd);font-weight:600;flex:0 0 auto}
+.dsplit .pane pre{flex:1;overflow:auto;border:0;border-radius:0;margin:0}
+.dmeta{color:var(--mut);font-size:11px;font-family:var(--mono);padding:0 2px 9px;word-break:break-all;flex:0 0 auto}
+.dfoot{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--bd);flex-wrap:wrap}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#1f2a3a;border:1px solid var(--bd2);color:var(--tx);
+  padding:9px 18px;border-radius:8px;font-size:12px;opacity:0;transition:all .25s;z-index:99;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <span class="logo">◈</span>
+    <h1>ConductorMCP <em>Mission Control</em></h1>
+    <span class="ver">v1.0 · Conductor Build</span>
+    <span class="ver" style="background:rgba(57,210,192,.12);color:var(--teal)">by 沫颜</span>
+  </div>
+  <div class="header-right">
+    <span class="dot" id="sseDot"></span><span id="sseText">SSE 连接中…</span>
+    <span class="sep"></span><span id="uptime">—</span>
+    <button class="btn ghost" onclick="location.reload()">刷新</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="nav" id="nav">
+    <button data-panel="stream" class="active">活动流 <span class="badge" id="bStream">0</span></button>
+    <button data-panel="findings">发现 <span class="badge accent" id="bFindings">0</span></button>
+    <button data-panel="traffic">抓包浏览</button>
+    <button data-panel="rules">规则</button>
+    <button data-panel="connect">MCP 接入</button>
+  </nav>
+
+  <main class="main">
+    <div class="stats">
+      <span class="pill blue">事件缓冲 <b id="stEvents">0</b></span>
+      <span class="pill red">发现待验证 <b id="stFindOpen">0</b></span>
+      <span class="pill orange">发现总数 <b id="stFindAll">0</b></span>
+      <span class="pill purple">代理规则 <b id="stProxyRules">0</b></span>
+      <span class="pill teal">扫描任务 <b id="stScan">0</b></span>
+      <span class="pill green">WebSocket <b id="stWs">0</b></span>
+      <span class="spacer"></span>
+      <span class="pill"><span style="color:var(--mut)">目标</span> <b id="stScope">—</b></span>
+    </div>
+
+    <!-- 活动流 -->
+    <section id="panel-stream" class="panel active">
+      <div class="toolbar">
+        <div class="chips" id="typeChips">
+          <button class="chip active" data-type="all">全部</button>
+          <button class="chip" data-type="proxy">代理</button>
+          <button class="chip" data-type="scanner">扫描</button>
+          <button class="chip" data-type="ws">WebSocket</button>
+          <button class="chip" data-type="other">其他</button>
+        </div>
+        <input class="input" id="evtSearch" placeholder="搜索 URL / 主机 / 内容…" style="flex:1;min-width:180px">
+        <button class="btn ghost" onclick="clearStream()">清空</button>
+      </div>
+      <div id="eventList"><div class="hint">等待 Burp 事件…（代理流量、扫描结果、WebSocket 报文会实时出现在这里）</div></div>
+    </section>
+
+    <!-- 发现 -->
+    <section id="panel-findings" class="panel">
+      <div class="toolbar">
+        <select class="input" id="fSevFilter">
+          <option value="">全部等级</option><option value="critical">严重</option><option value="high">高危</option>
+          <option value="medium">中危</option><option value="low">低危</option><option value="info">信息</option>
+        </select>
+        <select class="input" id="fStatusFilter">
+          <option value="">全部状态</option><option value="todo">待验证</option><option value="confirmed">已确认</option>
+          <option value="false_positive">误报</option><option value="retest">待复测</option>
+        </select>
+        <button class="btn ghost" onclick="loadFindings()">刷新</button>
+        <button class="btn primary" onclick="toggleAddForm()">+ 新增发现</button>
+        <button class="btn ghost" onclick="exportFindings()">导出 Markdown</button>
+      </div>
+
+      <div id="addForm" class="fcard hidden">
+        <div class="fhead"><b id="addFormTitle">新增发现</b><span class="grow"></span><button class="btn ghost" onclick="closeAddForm()" title="取消并关闭">✕ 关闭</button></div>
+        <div style="display:grid;grid-template-columns:1fr 130px 130px;gap:8px;margin-top:10px">
+          <input class="input" id="nfTitle" placeholder="标题（必填）">
+          <select class="input" id="nfSeverity">
+            <option value="critical">严重</option><option value="high">高危</option><option value="medium" selected>中危</option>
+            <option value="low">低危</option><option value="info">信息</option>
+          </select>
+          <select class="input" id="nfStatus">
+            <option value="todo" selected>待验证</option><option value="confirmed">已确认</option>
+            <option value="false_positive">误报</option><option value="retest">待复测</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <input class="input" id="nfHost" placeholder="主机（如 api.example.com）">
+          <input class="input" id="nfType" placeholder="类型（如 IDOR / SQLi / SSRF）">
+        </div>
+        <input class="input" id="nfUrl" placeholder="URL" style="width:100%;margin-top:8px">
+        <textarea class="input" id="nfEvidence" placeholder="证据（请求/响应片段）" rows="4" style="width:100%;margin-top:8px;resize:vertical"></textarea>
+        <input class="input" id="nfNotes" placeholder="备注" style="width:100%;margin-top:8px">
+        <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+          <input class="input" id="nfIndex" placeholder="请求索引（可选）" style="width:150px">
+          <button class="btn primary" id="nfSubmit" onclick="submitFinding()">保存到看板</button>
+          <button class="btn ghost" onclick="closeAddForm()">取消</button>
+        </div>
+      </div>
+
+      <div id="findingList"><div class="hint">还没有记录。让 AI 调用 <code>finding_add</code>，或点右上角「新增发现」。</div></div>
+    </section>
+
+    <!-- 抓包浏览 -->
+    <section id="panel-traffic" class="panel">
+      <div class="toolbar">
+        <input class="input" id="trHost" placeholder="主机过滤" style="width:180px">
+        <select class="input" id="trMethod">
+          <option value="">方法</option><option>GET</option><option>POST</option><option>PUT</option>
+          <option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
+        </select>
+        <input class="input" id="trStatus" placeholder="状态码" style="width:90px">
+        <input class="input" id="trSearch" placeholder="搜索（正则，请求+响应）" style="flex:1;min-width:160px">
+        <button class="btn primary" onclick="loadTraffic(true)">查询</button>
+        <button class="btn ghost" id="trMore" onclick="loadTraffic(false)">加载更多</button>
+        <span class="hint" id="trMeta" style="padding:0"></span>
+      </div>
+      <div id="trafficWrap"><div class="hint">点击「查询」加载代理历史（最新 50 条）。点行右侧在抽屉里看完整请求/响应。</div></div>
+    </section>
+
+    <!-- 规则 -->
+    <section id="panel-rules" class="panel">
+      <div class="toolbar"><button class="btn ghost" onclick="loadRules()">刷新</button></div>
+      <div id="rulesWrap"></div>
+    </section>
+
+    <!-- 接入 -->
+    <section id="panel-connect" class="panel">
+      <div class="cgrid">
+        <div class="ccard">
+          <h3>MCP SSE 端点（Claude Code / 任意 MCP 客户端）</h3>
+          <div class="val" id="cSse">http://127.0.0.1:9876/</div>
+          <div class="desc">SSE 长连接；工具列表实时跟随插件。</div>
+          <button class="btn ghost" style="margin-top:8px" onclick="copyText(document.getElementById('cSse').textContent)">复制</button>
+        </div>
+        <div class="ccard">
+          <h3>Streamable HTTP 端点</h3>
+          <div class="val" id="cHttp">http://127.0.0.1:9877/</div>
+          <div class="desc">适合不支持 SSE 的客户端。</div>
+          <button class="btn ghost" style="margin-top:8px" onclick="copyText(document.getElementById('cHttp').textContent)">复制</button>
+        </div>
+        <div class="ccard">
+          <h3>本看板</h3>
+          <div class="val" id="cDash">http://127.0.0.1:9878/</div>
+          <div class="desc">活动流 · 发现 · 抓包 · 规则。</div>
+        </div>
+        <div class="ccard" style="grid-column:1/-1">
+          <h3>Claude Code stdio 配置（示例）</h3>
+          <div class="codebox" id="stdioCfg">{
+  "mcpServers": {
+    "burp": {
+      "type": "stdio",
+      "command": "D:/burp 2025.1/BurpSuite V2025.1/jre/bin/java.exe",
+      "args": ["-jar", "D:/burp-chajian/bp_plug/mcp-proxy.jar", "--sse-url", "http://127.0.0.1:9876"]
+    }
+  }
+}</div>
+          <div class="desc">路径按本机实际安装位置调整；连不上时在 Claude Code 里 <code>/mcp</code> 重连。</div>
+          <button class="btn ghost" style="margin-top:8px" onclick="copyText(document.getElementById('stdioCfg').textContent)">复制配置</button>
+        </div>
+        <div class="ccard" style="grid-column:1/-1">
+          <h3>AI 协作工作流</h3>
+          <ul class="tiplist">
+            <li>AI 确认/疑似漏洞时调用 <code>finding_add</code> 写入本看板，你在「发现」页实时审阅、改状态、导出 Markdown。</li>
+            <li>让 AI 用 <code>proxy_history_item</code> 按索引回取单条流量全文，配合 <code>finding_add</code> 的 <code>request_index</code> 直接跳转到证据。</li>
+            <li>抓包浏览里点任意行即可：复制请求/响应、一键发送到 Repeater、直接「记录为发现」。</li>
+            <li>报告阶段让 AI 调 <code>finding_export</code> 或点「导出 Markdown」拿到素材。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<aside class="drawer" id="drawer">
+  <div class="resizer" id="drawerResizer" title="拖动调整宽度（双击复位）"></div>
+  <div class="dhead"><b id="dTitle">详情</b><button class="btn ghost" onclick="closeDrawer()">关闭 ✕</button></div>
+  <div class="dtabs" id="dTabs"></div>
+  <div class="dbody" id="dBody"></div>
+  <div class="dfoot" id="dFoot"></div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+var state = { panel: "stream", events: [], eventFilter: "all", eventSearch: "",
+              findings: [], traffic: [], trafficLoaded: false, trafficTotal: 0, drawer: null,
+              editingId: null };
+var EVENT_TYPES = ["proxy.request","proxy.response","proxy.intercept","proxy.rule.applied",
+  "http.traffic_rule.applied","websocket.message","websocket.created","websocket.closed",
+  "websocket.rule_set","scope.changed","scanner.issue","collaborator.interaction"];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function fmtTime(iso){
+  if(!iso) return "--:--:--";
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return String(iso).slice(11,19);
+  function p(n){ return n<10?"0"+n:n; }
+  return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+}
+function fmtDur(sec){
+  sec = Number(sec)||0;
+  var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+  return (h>0? h+"h ":"") + m + "m " + s + "s";
+}
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+}
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast("已复制"); }, function(){ fallbackCopy(text); });
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); toast("已复制"); } catch(e){ toast("复制失败"); }
+  document.body.removeChild(ta);
+}
+function apiGet(url){
+  return fetch(url, {cache:"no-store"}).then(function(r){
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  });
+}
+function apiSend(method, url, body){
+  var opts = { method: method, headers: {} , cache:"no-store" };
+  if(body !== undefined){ opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  return fetch(url, opts).then(function(r){ return r.json(); });
+}
+
+/* ---------- nav ---------- */
+$("nav").addEventListener("click", function(e){
+  var btn = e.target.closest("button[data-panel]");
+  if(!btn) return;
+  switchPanel(btn.getAttribute("data-panel"));
+});
+function switchPanel(name){
+  state.panel = name;
+  var btns = $("nav").querySelectorAll("button");
+  for(var i=0;i<btns.length;i++) btns[i].classList.toggle("active", btns[i].getAttribute("data-panel")===name);
+  var panels = document.querySelectorAll(".panel");
+  for(var j=0;j<panels.length;j++) panels[j].classList.toggle("active", panels[j].id === "panel-"+name);
+  if(name==="stream") renderStream();
+  if(name==="findings") loadFindings();
+  if(name==="traffic" && !state.trafficLoaded) loadTraffic(true);
+  if(name==="rules") loadRules();
+}
+
+/* ---------- SSE ---------- */
+var es = null;
+function connectSSE(){
+  if(es) try{ es.close(); }catch(e){}
+  es = new EventSource("/events");
+  es.onopen = function(){ setOnline(true); };
+  es.onerror = function(){ setOnline(false); };
+  function handler(e){
+    try { pushEvent(JSON.parse(e.data)); } catch(err){}
+  }
+  EVENT_TYPES.forEach(function(t){ es.addEventListener(t, handler); });
+  es.onmessage = handler;
+}
+function setOnline(on){
+  $("sseDot").classList.toggle("on", !!on);
+  $("sseText").textContent = on ? "SSE 已连接" : "SSE 断开（重试中…）";
+}
+function pushEvent(evt){
+  state.events.unshift(evt);
+  if(state.events.length > 600) state.events.length = 600;
+  $("bStream").textContent = state.events.length;
+  if(state.panel === "stream" && eventVisible(evt)) prependEventRow(evt);
+}
+function eventKind(evt){
+  var t = evt.type || "";
+  if(t.indexOf("proxy.") === 0) return "proxy";
+  if(t.indexOf("scanner.") === 0) return "scanner";
+  if(t.indexOf("websocket.") === 0) return "ws";
+  return "other";
+}
+function eventVisible(evt){
+  if(state.eventFilter !== "all" && eventKind(evt) !== state.eventFilter) return false;
+  if(state.eventSearch){
+    var q = state.eventSearch.toLowerCase();
+    var s = (evt.type || "") + " " + JSON.stringify(evt.data || {});
+    if(s.toLowerCase().indexOf(q) < 0) return false;
+  }
+  return true;
+}
+function eventSummary(evt){
+  var d = evt.data || {};
+  var parts = [];
+  if(d.method) parts.push(d.method);
+  if(d.host) parts.push(d.host);
+  if(d.url) parts.push(d.url);
+  if(d.path && !d.url) parts.push(d.path);
+  if(d.title) parts.push(d.title);
+  if(d.status_code) parts.push("[" + d.status_code + "]");
+  if(parts.length === 0) parts.push(JSON.stringify(d).slice(0, 180));
+  return parts.join(" ");
+}
+function eventRowHtml(evt){
+  var kind = eventKind(evt);
+  var tyCls = kind === "proxy" ? "proxy" : kind === "scanner" ? "scanner" : kind === "ws" ? "ws" : "other";
+  return '<div class="evt" data-eid="' + evt.id + '">' +
+    '<span class="t">' + esc(fmtTime(evt.timestamp)) + '</span>' +
+    '<span class="ty ' + tyCls + '">' + esc(evt.type) + '</span>' +
+    '<span class="sum">' + esc(eventSummary(evt)) + '</span></div>';
+}
+function renderStream(){
+  var list = $("eventList");
+  var html = "";
+  for(var i=0;i<state.events.length;i++){
+    var e = state.events[i];
+    if(eventVisible(e)) html += eventRowHtml(e);
+  }
+  list.innerHTML = html || '<div class="hint">没有匹配的事件</div>';
+}
+function prependEventRow(evt){
+  var list = $("eventList");
+  if(list.querySelector(".hint")) list.innerHTML = "";
+  list.insertAdjacentHTML("afterbegin", eventRowHtml(evt));
+  while(list.children.length > 600) list.removeChild(list.lastChild);
+}
+function clearStream(){
+  state.events = []; $("bStream").textContent = "0";
+  $("eventList").innerHTML = '<div class="hint">已清空</div>';
+}
+$("eventList").addEventListener("click", function(e){
+  var row = e.target.closest(".evt");
+  if(!row) return;
+  var id = Number(row.getAttribute("data-eid"));
+  var evt = null;
+  for(var i=0;i<state.events.length;i++) if(state.events[i].id === id){ evt = state.events[i]; break; }
+  if(!evt) return;
+  openDrawer("事件 " + evt.type, [{name:"内容", content: evt}], [], null);
+});
+$("typeChips").addEventListener("click", function(e){
+  var chip = e.target.closest(".chip"); if(!chip) return;
+  state.eventFilter = chip.getAttribute("data-type");
+  var chips = $("typeChips").querySelectorAll(".chip");
+  for(var i=0;i<chips.length;i++) chips[i].classList.toggle("active", chips[i]===chip);
+  renderStream();
+});
+$("evtSearch").addEventListener("input", function(e){
+  state.eventSearch = e.target.value.trim();
+  renderStream();
+});
+
+/* ---------- stats ---------- */
+function loadStats(){
+  apiGet("/api/stats").then(function(d){
+    $("uptime").textContent = "运行 " + fmtDur(d.uptime_seconds);
+    $("stEvents").textContent = d.event_buffer_size || 0;
+    $("stProxyRules").textContent = d.proxy_rules || 0;
+    $("stScan").textContent = d.scan_tasks || 0;
+    $("stWs").textContent = d.websocket_connections || 0;
+    if(d.findings_summary){
+      $("stFindOpen").textContent = d.findings_summary.open || 0;
+      $("stFindAll").textContent = d.findings_summary.total || 0;
+      $("bFindings").textContent = d.findings_summary.open || 0;
+    }
+  }).catch(function(){});
+}
+
+/* ---------- findings ---------- */
+var SEV_LABEL = {critical:"严重", high:"高危", medium:"中危", low:"低危", info:"信息"};
+var ST_LABEL = {todo:"待验证", confirmed:"已确认", false_positive:"误报", retest:"待复测"};
+function loadFindings(){
+  var q = [];
+  var sev = $("fSevFilter").value; if(sev) q.push("severity=" + encodeURIComponent(sev));
+  var st = $("fStatusFilter").value; if(st) q.push("status=" + encodeURIComponent(st));
+  apiGet("/api/findings" + (q.length ? "?" + q.join("&") : "")).then(function(d){
+    state.findings = d.items || [];
+    renderFindings();
+  }).catch(function(){});
+}
+function findingCard(f){
+  var sev = f.severity || "info";
+  var st = f.status || "todo";
+  var stOpts = "";
+  Object.keys(ST_LABEL).forEach(function(k){
+    stOpts += '<option value="' + k + '"' + (k===st?' selected':'') + '>' + ST_LABEL[k] + '</option>';
+  });
+  var meta = [];
+  if(f.host) meta.push('<span>@' + esc(f.host) + '</span>');
+  if(f.type) meta.push('<span>类型 ' + esc(f.type) + '</span>');
+  if(f.url) meta.push('<span>' + esc(f.url) + '</span>');
+  if(f.request_index !== undefined && f.request_index !== null) meta.push('<span>#idx ' + esc(f.request_index) + '</span>');
+  meta.push('<span>' + esc(fmtTime(f.updated_at)) + '</span>');
+  return '<div class="fcard sev-' + esc(sev) + '" data-fid="' + esc(f.id) + '">' +
+    '<div class="fhead">' +
+      '<span class="sev ' + esc(sev) + '">' + esc((SEV_LABEL[sev]||sev).toUpperCase()) + '</span>' +
+      '<b>' + esc(f.title) + '</b>' +
+      '<span class="fid">' + esc(f.id) + '</span>' +
+      '<span class="grow"></span>' +
+      '<select class="st" data-act="status">' + stOpts + '</select>' +
+      '<button class="iconbtn" data-act="edit" title="编辑">✎</button>' +
+      '<button class="iconbtn" data-act="del" title="删除">✕</button>' +
+    '</div>' +
+    '<div class="fmeta">' + meta.join("") + '</div>' +
+    (f.evidence ? '<div class="fev">' + esc(f.evidence) + '</div>' : '') +
+    (f.notes ? '<div class="fmeta" style="color:var(--tx2)">备注：' + esc(f.notes) + '</div>' : '') +
+  '</div>';
+}
+function renderFindings(){
+  var list = $("findingList");
+  if(!state.findings.length){
+    list.innerHTML = '<div class="hint">没有符合条件的发现。让 AI 调用 <code>finding_add</code>，或点右上角「新增发现」。</div>';
+    return;
+  }
+  var html = "";
+  state.findings.forEach(function(f){ html += findingCard(f); });
+  list.innerHTML = html;
+}
+$("findingList").addEventListener("click", function(e){
+  if(e.target.closest("select")) return;
+  var card = e.target.closest(".fcard");
+  if(!card) return;
+  var id = card.getAttribute("data-fid");
+  var act = e.target.getAttribute("data-act");
+  if(act === "del"){
+    if(!confirm("删除 " + id + "？")) return;
+    apiSend("DELETE", "/api/findings/" + encodeURIComponent(id)).then(function(){ toast("已删除 " + id); loadFindings(); });
+    return;
+  }
+  if(act === "edit"){
+    for(var j=0;j<state.findings.length;j++) if(state.findings[j].id === id){ editFinding(state.findings[j]); break; }
+    return;
+  }
+  var f = null;
+  for(var i=0;i<state.findings.length;i++) if(state.findings[i].id === id){ f = state.findings[i]; break; }
+  if(f) openDrawer("发现 " + f.id, [{name:"全部字段", content:f}], [
+    {label:"编辑", fn:function(){ closeDrawer(); editFinding(f); }},
+    {label:"复制证据", fn:function(){ copyText(f.evidence || JSON.stringify(f, null, 2)); }},
+    {label:"复制 Markdown", fn:function(){ copyText(findingMarkdown(f)); }}
+  ], null);
+});
+$("findingList").addEventListener("change", function(e){
+  if(!e.target.matches("select.st")) return;
+  var card = e.target.closest(".fcard");
+  if(!card) return;
+  var id = card.getAttribute("data-fid");
+  var st = e.target.value;
+  apiSend("PATCH", "/api/findings/" + encodeURIComponent(id), {status: st})
+    .then(function(){ toast(id + " → " + (ST_LABEL[st]||st)); loadFindings(); });
+});
+$("fSevFilter").addEventListener("change", loadFindings);
+$("fStatusFilter").addEventListener("change", loadFindings);
+function findingMarkdown(f){
+  var out = "## [" + (f.severity||"info").toUpperCase() + "] " + f.title + "\n\n";
+  out += "- ID：" + f.id + "　状态：" + (ST_LABEL[f.status]||f.status) + "\n";
+  if(f.type) out += "- 类型：" + f.type + "\n";
+  if(f.host) out += "- 目标：" + f.host + "\n";
+  if(f.url) out += "- URL：" + f.url + "\n";
+  if(f.request_index !== undefined && f.request_index !== null) out += "- 请求索引：" + f.request_index + "\n";
+  if(f.evidence) out += "\n```text\n" + f.evidence + "\n```\n";
+  if(f.notes) out += "\n备注：" + f.notes + "\n";
+  return out;
+}
+function exportFindings(){
+  fetch("/api/findings/export", {cache:"no-store"}).then(function(r){
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return r.text();
+  }).then(function(text){
+    var blob = new Blob([text], {type:"text/markdown;charset=utf-8"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "findings-" + new Date().toISOString().slice(0,10) + ".md";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); document.body.removeChild(a); }, 600);
+    toast("已导出 " + a.download);
+  }).catch(function(e){ toast("导出失败：" + e.message); });
+}
+function closeAddForm(){
+  $("addForm").classList.add("hidden");
+  state.editingId = null;
+}
+function resetAddForm(){
+  state.editingId = null;
+  $("addFormTitle").textContent = "新增发现";
+  $("nfSubmit").textContent = "保存到看板";
+  ["nfTitle","nfHost","nfUrl","nfType","nfEvidence","nfNotes","nfIndex"].forEach(function(k){ $(k).value = ""; });
+  $("nfSeverity").value = "medium";
+  $("nfStatus").value = "todo";
+}
+function beginNewFinding(){
+  resetAddForm();
+  $("addForm").classList.remove("hidden");
+}
+function toggleAddForm(){
+  var f = $("addForm");
+  if(f.classList.contains("hidden")){
+    beginNewFinding();
+  } else {
+    closeAddForm();
+  }
+}
+function editFinding(f){
+  state.editingId = f.id;
+  $("addFormTitle").textContent = "编辑 " + f.id;
+  $("nfSubmit").textContent = "保存修改";
+  $("addForm").classList.remove("hidden");
+  $("nfTitle").value = f.title || "";
+  $("nfSeverity").value = f.severity || "medium";
+  $("nfStatus").value = f.status || "todo";
+  $("nfHost").value = f.host || "";
+  $("nfUrl").value = f.url || "";
+  $("nfType").value = f.type || "";
+  $("nfEvidence").value = f.evidence || "";
+  $("nfNotes").value = f.notes || "";
+  $("nfIndex").value = (f.request_index === undefined || f.request_index === null) ? "" : String(f.request_index);
+  $("addForm").scrollIntoView({block:"nearest", behavior:"smooth"});
+  $("nfTitle").focus();
+}
+function submitFinding(){
+  var title = $("nfTitle").value.trim();
+  if(!title){ toast("标题必填"); return; }
+  var body = {
+    title: title,
+    severity: $("nfSeverity").value,
+    status: $("nfStatus").value,
+    host: $("nfHost").value.trim(),
+    url: $("nfUrl").value.trim(),
+    type: $("nfType").value.trim(),
+    evidence: $("nfEvidence").value,
+    notes: $("nfNotes").value.trim(),
+    request_index: $("nfIndex").value.trim() === "" ? null : Number($("nfIndex").value)
+  };
+  var editing = state.editingId;
+  var req = editing
+    ? apiSend("PATCH", "/api/findings/" + encodeURIComponent(editing), body)
+    : apiSend("POST", "/api/findings", body);
+  req.then(function(d){
+    if(d.error){ toast(d.error); return; }
+    toast(editing ? ("已保存修改 " + editing) : ("已保存 " + (d.id||"")));
+    closeAddForm();
+    loadFindings(); loadStats();
+  }).catch(function(e){ toast("保存失败：" + e.message); });
+}
+
+/* ---------- traffic ---------- */
+function trafficRow(t){
+  var status = t.status_code || 0;
+  var stCls = status >= 500 ? "s5xx" : status >= 400 ? "s4xx" : status >= 300 ? "s3xx" : status > 0 ? "s2xx" : "";
+  return '<tr data-index="' + t.index + '">' +
+    '<td style="color:var(--mut);width:60px">' + t.index + '</td>' +
+    '<td class="m" style="width:70px">' + esc(t.method) + '</td>' +
+    '<td>' + esc(t.url || (t.host + t.path)) + '</td>' +
+    '<td class="st2 ' + stCls + '" style="width:60px">' + (status || "-") + '</td>' +
+    '<td style="color:var(--mut);width:80px">' + (t.response_length || "-") + '</td>' +
+    '<td style="color:var(--mut);width:90px">' + esc(fmtTime(t.time)) + '</td></tr>';
+}
+function loadTraffic(reset){
+  var host = $("trHost").value.trim();
+  var method = $("trMethod").value;
+  var status = $("trStatus").value.trim();
+  var search = $("trSearch").value.trim();
+  if(reset){ state.traffic = []; state.trafficTotal = 0; }
+  var q = [];
+  if(host) q.push("host=" + encodeURIComponent(host));
+  if(method) q.push("method=" + encodeURIComponent(method));
+  if(status) q.push("status=" + encodeURIComponent(status));
+  if(search) q.push("search=" + encodeURIComponent(search));
+  q.push("start=" + state.traffic.length);
+  q.push("count=50");
+  apiGet("/api/proxy?" + q.join("&")).then(function(d){
+    var items = d.items || [];
+    state.traffic = state.traffic.concat(items);
+    state.trafficTotal = d.total_filtered || d.total_matches || state.traffic.length;
+    renderTraffic();
+    $("trMeta").textContent = "共 " + state.trafficTotal + " 条，已显示 " + state.traffic.length + " 条";
+    $("trMore").style.display = state.traffic.length < state.trafficTotal ? "" : "none";
+  }).catch(function(e){ toast("查询失败：" + e.message); });
+}
+function renderTraffic(){
+  if(!state.traffic.length){
+    $("trafficWrap").innerHTML = '<div class="hint">没有匹配的流量</div>';
+    return;
+  }
+  var html = '<table class="traffic"><thead><tr><th>IDX</th><th>方法</th><th>URL</th><th>状态</th><th>长度</th><th>时间</th></tr></thead><tbody>';
+  state.traffic.forEach(function(t){ html += trafficRow(t); });
+  html += "</tbody></table>";
+  $("trafficWrap").innerHTML = html;
+}
+$("trafficWrap").addEventListener("click", function(e){
+  var tr = e.target.closest("tr[data-index]");
+  if(!tr) return;
+  openTrafficDetail(Number(tr.getAttribute("data-index")));
+});
+function openTrafficDetail(index){
+  apiGet("/api/proxy/item?index=" + index + "&max_response_length=400000").then(function(d){
+    if(d.error){ toast(d.error); return; }
+    var reqText = d.request || "(无)";
+    var respText = d.response || "(无响应或二进制内容)";
+    state.drawer = {mode:"split"};
+    $("dTitle").textContent = "流量 #" + index + " · " + (d.method||"") + " " + (d.url||"");
+    $("dTabs").innerHTML = "";
+    var meta = (d.secure ? "https" : "http") + "://" + (d.host||"") + (d.port ? ":" + d.port : "") +
+      "  ·  " + (d.status_code || "-") +
+      "  ·  " + (d.response_length || 0) + " B" +
+      "  ·  " + (d.mime_type || "") +
+      "  ·  " + fmtTime(d.time);
+    $("dBody").innerHTML =
+      '<div class="dmeta">' + esc(meta) + '</div>' +
+      '<div class="dsplit">' +
+        '<div class="pane"><h4>请求</h4><pre>' + esc(reqText) + '</pre></div>' +
+        '<div class="pane"><h4>响应</h4><pre>' + esc(respText) + '</pre></div>' +
+      '</div>';
+    var actions = [
+      {label:"复制请求", fn:function(){ copyText(reqText); }},
+      {label:"复制响应", fn:function(){ copyText(respText); }},
+      {label:"发送到 Repeater", fn:function(){
+        apiSend("POST", "/api/proxy/repeater?index=" + index).then(function(r){
+          if(r.error) toast(r.error); else toast("已发送到 Repeater：" + (r.tab_name||""));
+        }).catch(function(e){ toast("失败：" + e.message); });
+      }},
+      {label:"记录为发现", fn:function(){
+        closeDrawer(); switchPanel("findings");
+        beginNewFinding();
+        $("nfHost").value = d.host || "";
+        $("nfUrl").value = d.url || "";
+        $("nfIndex").value = String(index);
+        $("nfEvidence").value = String(reqText).slice(0, 4000);
+        $("nfTitle").focus();
+      }}
+    ];
+    var foot = "";
+    actions.forEach(function(a, i){ foot += '<button class="btn" data-ai="' + i + '">' + esc(a.label) + '</button>'; });
+    $("dFoot").innerHTML = foot;
+    $("dFoot").querySelectorAll("[data-ai]").forEach(function(btn){
+      btn.onclick = function(){ actions[Number(btn.getAttribute("data-ai"))].fn(); };
+    });
+    $("drawer").classList.add("open");
+  }).catch(function(e){ toast("加载失败：" + e.message); });
+}
+
+/* ---------- rules ---------- */
+function loadRules(){
+  apiGet("/api/rules").then(function(d){
+    function rows(arr, fn){
+      if(!arr || !arr.length) return '<div class="hint" style="padding:8px 0;text-align:left">暂无</div>';
+      return arr.map(fn).join("");
+    }
+    var html = "";
+    html += '<div class="rcard"><h3>代理拦截规则（' + (d.proxy_rules||[]).length + '）</h3>' +
+      rows(d.proxy_rules, function(r){
+        return '<div class="rrow"><span class="' + (r.enabled?'on':'off') + '"></span><b>' + esc(r.id) + '</b>' +
+          '<span style="color:var(--tx2)">' + esc(r.type||"") + ' / ' + esc(r.action||"") + '</span></div>';
+      }) + '</div>';
+    html += '<div class="rcard"><h3>全局流量规则（' + (d.traffic_rules||[]).length + '）</h3>' +
+      rows(d.traffic_rules, function(r){
+        return '<div class="rrow"><span class="' + (r.enabled?'on':'off') + '"></span><b>' + esc(r.id) + '</b>' +
+          '<span style="color:var(--tx2)">' + esc(r.direction||"") + '</span></div>';
+      }) + '</div>';
+    html += '<div class="rcard"><h3>会话规则（' + (d.session_rules||[]).length + '）</h3>' +
+      rows(d.session_rules, function(r){
+        return '<div class="rrow"><span class="' + (r.enabled?'on':'off') + '"></span><b>' + esc(r.name) + '</b></div>';
+      }) + '</div>';
+    $("rulesWrap").innerHTML = html;
+  }).catch(function(e){ $("rulesWrap").innerHTML = '<div class="hint">加载失败：' + esc(e.message) + '</div>'; });
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(title, tabs, actions, extraHtml){
+  state.drawer = {tabs: tabs};
+  $("dTitle").textContent = title;
+  var tabsHtml = "";
+  tabs.forEach(function(t, i){
+    tabsHtml += '<button class="dtab' + (i===0?' active':'') + '" data-di="' + i + '">' + esc(t.name) + '</button>';
+  });
+  $("dTabs").innerHTML = tabs.length > 1 ? tabsHtml : "";
+  showTab(0);
+  var foot = "";
+  (actions||[]).forEach(function(a, i){
+    foot += '<button class="btn" data-ai="' + i + '">' + esc(a.label) + '</button>';
+  });
+  $("dFoot").innerHTML = foot + (extraHtml || "");
+  $("dFoot").querySelectorAll("[data-ai]").forEach(function(btn){
+    btn.onclick = function(){ actions[Number(btn.getAttribute("data-ai"))].fn(); };
+  });
+  $("drawer").classList.add("open");
+}
+function showTab(i){
+  var t = state.drawer.tabs[i];
+  var c = t.content;
+  var text = typeof c === "string" ? c : JSON.stringify(c, null, 2);
+  $("dBody").innerHTML = '<pre>' + esc(text) + '</pre>';
+  $("dTabs").querySelectorAll(".dtab").forEach(function(b, j){
+    b.classList.toggle("active", j === i);
+    b.onclick = function(){ showTab(j); };
+  });
+}
+function closeDrawer(){ $("drawer").classList.remove("open"); state.drawer = null; }
+document.addEventListener("keydown", function(e){
+  if(e.key !== "Escape") return;
+  var af = document.getElementById("addForm");
+  if(af && !af.classList.contains("hidden")){ closeAddForm(); return; }
+  closeDrawer();
+});
+
+/* ---------- drawer resize ---------- */
+(function(){
+  var drawer = $("drawer"), rz = $("drawerResizer");
+  if(!drawer || !rz) return;
+  var dragging = false;
+  try {
+    var saved = localStorage.getItem("mc.drawerWidth");
+    if(saved) drawer.style.width = saved;
+  } catch(e){}
+  rz.addEventListener("mousedown", function(e){
+    dragging = true; drawer.classList.add("resizing");
+    e.preventDefault(); document.body.style.userSelect = "none";
+  });
+  document.addEventListener("mousemove", function(e){
+    if(!dragging) return;
+    var minW = 420, maxW = Math.floor(window.innerWidth * 0.92);
+    var w = Math.min(maxW, Math.max(minW, window.innerWidth - e.clientX));
+    drawer.style.width = w + "px";
+  });
+  document.addEventListener("mouseup", function(){
+    if(!dragging) return;
+    dragging = false; drawer.classList.remove("resizing");
+    document.body.style.userSelect = "";
+    try { localStorage.setItem("mc.drawerWidth", drawer.style.width); } catch(e){}
+  });
+  rz.addEventListener("dblclick", function(){
+    drawer.style.width = "";
+    try { localStorage.removeItem("mc.drawerWidth"); } catch(e){}
+    toast("已复位抽屉宽度");
+  });
+})();
+
+/* ---------- init ---------- */
+connectSSE();
+loadStats();
+loadFindings();
+setInterval(loadStats, 10000);
+setInterval(function(){ if(state.panel === "findings") loadFindings(); }, 8000);
+setTimeout(loadStats, 800);
+</script>
+</body>
+</html>
