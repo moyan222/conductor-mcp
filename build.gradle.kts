@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.moyan.mcp"
-version = "1.0.1"
+version = "1.0"
 
 repositories {
     mavenCentral()
