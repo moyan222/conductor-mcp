@@ -81,7 +81,7 @@ ConductorMCP 是一款面向 **AI 辅助渗透测试** 的 Burp Suite Profession
 
 ![关于](docs/img/plugin-about.png)
 
-> 控制台活动流与活动日志中的真实地址已打码脱敏，其余为真实界面。
+> 控制台活动流与活动日志中的 URL 主机部分已打码，其余内容保持原样。
 
 ---
 
