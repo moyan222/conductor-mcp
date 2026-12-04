@@ -67,6 +67,22 @@ ConductorMCP 是一款面向 **AI 辅助渗透测试** 的 Burp Suite Profession
 
 ![MCP 接入](docs/img/mc-04-connect.png)
 
+**Burp 插件界面** — Conductor Deck 白色控制台，左侧导航依次为控制台 / 接入端点 / 工具热力 / 活动日志 / 小程序 / 关于。
+
+![控制台](docs/img/plugin-overview.png)
+
+![接入端点](docs/img/plugin-endpoints.png)
+
+![工具热力](docs/img/plugin-tools.png)
+
+![活动日志](docs/img/plugin-logs.png)
+
+![小程序运行时](docs/img/plugin-miniapp.png)
+
+![关于](docs/img/plugin-about.png)
+
+> 控制台活动流与活动日志中的真实地址已打码脱敏，其余为真实界面。
+
 ---
 
 ## 架构
