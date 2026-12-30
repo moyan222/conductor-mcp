@@ -85,6 +85,26 @@ ConductorMCP 是一款面向 **AI 辅助渗透测试** 的 Burp Suite Profession
 
 ---
 
+## 小程序调试器（miniapp-debugger）
+
+独立的小程序调试图形界面（作者：沫颜）。从 First 抽出的最小引擎，只做「启动调试」：
+**9421 调试服务 + 62000 CDP 代理 + Frida 注入 `WeChatAppEx.exe`**，不需要先开 First 的完整 GUI。
+
+**什么时候用：** 小程序渗透测试做动态调试时，配合本插件「小程序」页（启动桥）和 `miniapp_*` 工具使用。
+
+**使用步骤：**
+
+1. 双击 `miniapp-debugger/miniapp.bat` → 出现主界面（先别开小程序）
+2. 点「启动调试」→ Frida 变绿，9421 / 62000 开始监听
+3. 打开目标小程序 → 「小程序: 已连接」变绿
+4. Burp → ConductorMCP →「小程序」→「启动桥」→「刷新状态」
+
+![MiniApp Debugger](miniapp-debugger/docs/step3-connected.png)
+
+完整步骤（含每一步截图）见 [miniapp-debugger/README.md](miniapp-debugger/README.md)。
+
+---
+
 ## 架构
 
 ```
