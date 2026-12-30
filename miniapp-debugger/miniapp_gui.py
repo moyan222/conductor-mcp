@@ -100,6 +100,7 @@ class MiniAppDebugger(QMainWindow):
     log_signal = Signal(str, str)
     status_signal = Signal(dict)
     start_failed = Signal(str)
+    stop_done_signal = Signal()
 
     def __init__(self):
         super().__init__()
@@ -112,10 +113,12 @@ class MiniAppDebugger(QMainWindow):
         self._loop_thread = None
         self._running = False
         self._stopping = False
+        self._close_requested = False
 
         self.log_signal.connect(self._append_log)
         self.status_signal.connect(self._update_status)
         self.start_failed.connect(self._on_start_failed)
+        self.stop_done_signal.connect(self._finalize_stop)
 
         self._build_ui()
         self._set_status({})
@@ -431,7 +434,7 @@ class MiniAppDebugger(QMainWindow):
                     self._loop.call_soon_threadsafe(self._loop.stop)
                 except Exception:
                     pass
-            QTimer.singleShot(300, self._finalize_stop)
+            self._finalize_stop()
 
     def _on_stop_done(self, fut):
         try:
@@ -442,7 +445,8 @@ class MiniAppDebugger(QMainWindow):
             self._loop.call_soon_threadsafe(self._loop.stop)
         except Exception:
             pass
-        QTimer.singleShot(200, self._finalize_stop)
+        # 回调在 asyncio 线程里跑，必须用信号切回 GUI 线程
+        self.stop_done_signal.emit()
 
     def _finalize_stop(self):
         if self._loop_thread and self._loop_thread.is_alive():
@@ -462,6 +466,9 @@ class MiniAppDebugger(QMainWindow):
         self.copy_btn.setEnabled(False)
         self.endpoint_label.setText("9421 / 62000")
         self._append_log("info", "已停止")
+        if self._close_requested:
+            self._close_requested = False
+            QTimer.singleShot(0, self.close)
 
     def _set_running_ui(self, running):
         self.port_edit.setEnabled(not running)
@@ -525,13 +532,10 @@ class MiniAppDebugger(QMainWindow):
     # ── Close ───────────────────────────────────────────────────────
 
     def closeEvent(self, event):
-        if self._stopping:
-            QTimer.singleShot(400, self.close)
-            event.ignore()
-            return
-        if self._running:
-            self._do_stop()
-            QTimer.singleShot(900, self.close)
+        if self._running or self._stopping:
+            self._close_requested = True
+            if not self._stopping:
+                self._do_stop()
             event.ignore()
             return
         event.accept()
